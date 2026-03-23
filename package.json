@@ -1,0 +1,23 @@
+{
+  "name": "cleanup-timer",
+  "version": "1.0.0",
+  "description": "교실 청소 시간 관리용 인터랙티브 타이머",
+  "main": "index.html",
+  "scripts": {
+    "dev": "python -m http.server 8000",
+    "start": "python -m http.server 8000"
+  },
+  "keywords": [
+    "timer",
+    "cleanup",
+    "classroom",
+    "education",
+    "한국",
+    "교육"
+  ],
+  "author": "Donghan",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

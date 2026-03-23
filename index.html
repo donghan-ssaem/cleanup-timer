@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>교실 청소 타이머 - Cleanup Timer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+      gap: 2rem;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 600px;
+      width: 100%;
+    }
+    
+    .stage-info {
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+    
+    .stage-number {
+      font-size: 14px;
+      color: #666;
+      font-weight: 400;
+      margin-bottom: 0.8rem;
+    }
+    
+    .stage-title {
+      font-size: 48px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 0.5rem;
+      letter-spacing: 1px;
+    }
+    
+    .clock-container {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: white;
+      border: 4px solid var(--clock-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 
+        0 0 10px var(--clock-color),
+        0 0 20px var(--clock-color),
+        0 0 30px var(--clock-color),
+        inset 0 0 20px var(--clock-glow);
+      animation: neon-pulse 2s ease-in-out infinite;
+      transition: transform 0.1s ease;
+    }
+    
+    @keyframes neon-pulse {
+      0%, 100% {
+        box-shadow: 
+          0 0 10px var(--clock-color),
+          0 0 20px var(--clock-color),
+          0 0 30px var(--clock-color),
+          inset 0 0 20px var(--clock-glow);
+      }
+      50% {
+        box-shadow: 
+          0 0 15px var(--clock-color),
+          0 0 30px var(--clock-color),
+          0 0 45px var(--clock-color),
+          inset 0 0 30px var(--clock-glow);
+      }
+    }
+
+    @keyframes vibrate {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.15); }
+      50% { transform: scale(0.95); }
+      75% { transform: scale(1.15); }
+    }
+
+    @keyframes warning-pulse {
+      0%, 100% {
+        box-shadow: 
+          0 0 10px var(--clock-color),
+          0 0 20px var(--clock-color),
+          0 0 30px var(--clock-color),
+          inset 0 0 20px var(--clock-glow);
+        border-color: var(--clock-color);
+      }
+      50% {
+        box-shadow: 
+          0 0 20px #FF3333,
+          0 0 40px #FF3333,
+          0 0 60px #FF3333,
+          inset 0 0 20px #FF333340;
+        border-color: #FF3333;
+      }
+    }
+
+    .clock-container.alarming {
+      animation: vibrate 0.2s ease-in-out infinite;
+    }
+
+    .clock-container.warning {
+      animation: warning-pulse 0.6s ease-in-out infinite;
+    }
+    
+    .clock-center {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      background: var(--clock-color);
+      border-radius: 50%;
+      z-index: 10;
+      box-shadow: 0 0 8px var(--clock-color);
+    }
+    
+    .hand {
+      position: absolute;
+      background: var(--clock-color);
+      transform-origin: bottom center;
+      border-radius: 2px;
+    }
+    
+    .hand-minute {
+      width: 8px;
+      height: 110px;
+      left: 136px;
+      bottom: 140px;
+      box-shadow: 0 0 8px var(--clock-color);
+    }
+    
+    .hand-second {
+      width: 3px;
+      height: 120px;
+      left: 138.5px;
+      bottom: 140px;
+      background: var(--clock-color);
+      opacity: 0.8;
+      box-shadow: 0 0 6px var(--clock-color);
+    }
+    
+    .hour-marker {
+      position: absolute;
+      width: 3px;
+      height: 14px;
+      background: var(--clock-color);
+      left: 138.5px;
+      top: 8px;
+      box-shadow: 0 0 4px var(--clock-color);
+    }
+    
+    .controls {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    
+    button {
+      padding: 12px 24px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background: #f5f5f5;
+      color: #333;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    button:hover {
+      background: #fff;
+      border-color: #999;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    button:active {
+      transform: scale(0.98);
+    }
+    
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .time-display {
+      font-size: 18px;
+      font-weight: 500;
+      color: #333;
+      margin-top: 1rem;
+      text-align: center;
+      letter-spacing: 2px;
+    }
+    
+    .stage-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    .stage-item {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #666;
+      border: 1px solid #ddd;
+      background: #f9f9f9;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+
+    .stage-item:hover {
+      background: #f0f0f0;
+      border-color: #999;
+    }
+    
+    .stage-item.active {
+      background: var(--stage-item-bg);
+      color: var(--stage-item-color);
+      border-color: var(--stage-item-color);
+      font-weight: 600;
+      box-shadow: 0 0 8px var(--stage-item-color);
+    }
+
+    .footer {
+      margin-top: 2rem;
+      text-align: center;
+      font-size: 12px;
+      color: #999;
+    }
+
+    .footer a {
+      color: #667eea;
+      text-decoration: none;
+    }
+
+    .footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="stage-info">
+    <div class="stage-number" id="stageDisplay">1단계 / 5단계</div>
+    <div class="stage-title" id="stageTitle">책상 줄 맞추기</div>
+  </div>
+  
+  <div class="clock-container" id="clockContainer">
+    <div class="hand hand-minute" id="minuteHand"></div>
+    <div class="hand hand-second" id="secondHand"></div>
+    <div class="hour-marker"></div>
+    <div class="clock-center"></div>
+  </div>
+  
+  <div class="time-display" id="timeDisplay">1분 00초</div>
+  
+  <div class="controls">
+    <button id="playPauseBtn" onclick="togglePlayPause()">▶ 시작</button>
+    <button id="nextBtn" onclick="nextStage()">다음 단계</button>
+    <button id="resetBtn" onclick="resetAll()">처음부터</button>
+  </div>
+  
+  <div class="stage-list" id="stageList"></div>
+
+  <div class="footer">
+    <p>교실 청소 타이머 | <a href="https://github.com/yourusername/cleanup-timer" target="_blank">GitHub</a></p>
+  </div>
+</div>
+
+<script>
+const stages = [
+  { name: '책상 줄 맞추기', duration: 60, color: '#00D9FF', glow: '#00D9FF40' },
+  { name: '의자 책상 위에 올리기', duration: 30, color: '#00FF00', glow: '#00FF0040' },
+  { name: '바닥 청소하기', duration: 120, color: '#FF00FF', glow: '#FF00FF40' },
+  { name: '서랍 정리하기', duration: 60, color: '#FFFF00', glow: '#FFFF0040' },
+  { name: '가방 메고 자리에 서기', duration: 10, color: '#FF6600', glow: '#FF660040' }
+];
+
+let currentStage = 0;
+let isPlaying = false;
+let timeLeft = stages[0].duration;
+let animationId = null;
+let audioContext = null;
+let oscillators = [];
+let hasShownWarning = false;
+
+function updateClock() {
+  const stage = stages[currentStage];
+  const totalDuration = stage.duration;
+  const progress = 1 - (timeLeft / totalDuration);
+  const rotation = progress * 360;
+  
+  document.getElementById('minuteHand').style.transform = `rotate(${rotation}deg)`;
+  document.getElementById('secondHand').style.transform = `rotate(${rotation}deg)`;
+  
+  const minutes = Math.floor(timeLeft / 60);
+  const seconds = timeLeft % 60;
+  document.getElementById('timeDisplay').innerHTML = 
+    `${minutes}분 ${String(seconds).padStart(2, '0')}초`;
+
+  const container = document.getElementById('clockContainer');
+  if (timeLeft <= 10 && timeLeft > 0) {
+    container.classList.add('warning');
+  } else {
+    container.classList.remove('warning');
+    hasShownWarning = false;
+  }
+}
+
+function updateUI() {
+  const stage = stages[currentStage];
+  const color = stage.color;
+  const glow = stage.glow;
+  
+  document.documentElement.style.setProperty('--clock-color', color);
+  document.documentElement.style.setProperty('--clock-glow', glow);
+  document.documentElement.style.setProperty('--stage-item-bg', glow);
+  document.documentElement.style.setProperty('--stage-item-color', color);
+  
+  document.getElementById('stageDisplay').innerHTML = `${currentStage + 1}단계 / ${stages.length}단계`;
+  document.getElementById('stageTitle').innerHTML = stage.name;
+  
+  updateStageList();
+  updateClock();
+  
+  document.getElementById('playPauseBtn').disabled = false;
+  document.getElementById('nextBtn').disabled = false;
+}
+
+function updateStageList() {
+  const list = document.getElementById('stageList');
+  list.innerHTML = '';
+  
+  stages.forEach((stage, idx) => {
+    const item = document.createElement('div');
+    item.className = 'stage-item';
+    if (idx === currentStage) item.classList.add('active');
+    
+    const mins = Math.floor(stage.duration / 60);
+    const secs = stage.duration % 60;
+    const duration = mins > 0 ? `${mins}분 ${secs}초` : `${secs}초`;
+    
+    item.innerHTML = `${idx + 1}. ${stage.name} (${duration})`;
+    item.onclick = () => goToStage(idx);
+    list.appendChild(item);
+  });
+}
+
+function tick() {
+  if (!isPlaying) return;
+  
+  timeLeft--;
+  updateClock();
+  
+  if (timeLeft <= 0) {
+    playAlarm();
+    return;
+  }
+  
+  animationId = requestAnimationFrame(tick);
+}
+
+function togglePlayPause() {
+  isPlaying = !isPlaying;
+  const btn = document.getElementById('playPauseBtn');
+  btn.innerHTML = isPlaying ? '⏸ 일시정지' : '▶ 시작';
+  
+  if (isPlaying) {
+    animationId = requestAnimationFrame(tick);
+  } else {
+    cancelAnimationFrame(animationId);
+  }
+}
+
+function stopAlarm() {
+  if (audioContext) {
+    oscillators.forEach(osc => {
+      try {
+        osc.stop();
+      } catch (e) {}
+    });
+    oscillators = [];
+  }
+  
+  const container = document.getElementById('clockContainer');
+  container.classList.remove('alarming');
+  container.classList.remove('warning');
+}
+
+function goToStage(stageIndex) {
+  stopAlarm();
+  isPlaying = false;
+  cancelAnimationFrame(animationId);
+  
+  currentStage = stageIndex;
+  timeLeft = stages[currentStage].duration;
+  hasShownWarning = false;
+  
+  updateUI();
+  document.getElementById('playPauseBtn').innerHTML = '▶ 시작';
+}
+
+function nextStage() {
+  const nextIndex = (currentStage + 1) % stages.length;
+  goToStage(nextIndex);
+}
+
+function resetAll() {
+  goToStage(0);
+}
+
+function playChimeSound() {
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  
+  const alarmDuration = 10;
+  const startTime = audioContext.currentTime;
+  
+  const freqs = [
+    { freq: 1046.5, duration: 0.3 },
+    { freq: 1318.5, duration: 0.3 },
+    { freq: 1046.5, duration: 0.4 }
+  ];
+  
+  let currentTime = startTime;
+  
+  while (currentTime < startTime + alarmDuration) {
+    freqs.forEach((noteInfo, idx) => {
+      const noteStartTime = currentTime + idx * noteInfo.duration;
+      
+      if (noteStartTime < startTime + alarmDuration) {
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.type = 'sine';
+        oscillator.frequency.value = noteInfo.freq;
+        
+        gainNode.gain.setValueAtTime(0.5, noteStartTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, noteStartTime + noteInfo.duration);
+        
+        oscillator.start(noteStartTime);
+        oscillator.stop(noteStartTime + noteInfo.duration);
+        
+        oscillators.push(oscillator);
+      }
+    });
+    
+    currentTime += freqs.reduce((sum, note) => sum + note.duration, 0) + 0.1;
+  }
+  
+  const container = document.getElementById('clockContainer');
+  container.classList.add('alarming');
+  container.classList.remove('warning');
+  
+  setTimeout(() => {
+    container.classList.remove('alarming');
+  }, 1000);
+}
+
+function playAlarm() {
+  playChimeSound();
+}
+
+updateUI();
+</script>
+</body>
+</html>
