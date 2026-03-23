@@ -307,6 +307,8 @@ let isAlarming = false;
 let tickSoundEnabled = true;
 let tickAudioContext = null;
 let tickOscillators = [];
+let backgroundOscillator = null;
+let backgroundGain = null;
 
 function updateClock() {
   const stage = stages[currentStage];
@@ -439,6 +441,54 @@ function playTickSound() {
   osc.stop(now + 0.08);
 }
 
+function startBackgroundAudio() {
+  if (!tickAudioContext) {
+    tickAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  
+  if (tickAudioContext.state === 'suspended') {
+    tickAudioContext.resume();
+  }
+  
+  // 백그라운드에서 계속 작은 음을 재생해서 AudioContext 활성 유지
+  // 0.05초마다 작은 클릭음을 재생
+  setInterval(() => {
+    if (isPlaying) {
+      playQuietTickSound();
+    }
+  }, 50);
+}
+
+function playQuietTickSound() {
+  if (!tickAudioContext) {
+    tickAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  
+  if (tickAudioContext.state === 'suspended') {
+    tickAudioContext.resume();
+  }
+  
+  const now = tickAudioContext.currentTime;
+  
+  // 극히 작은 음
+  const osc = tickAudioContext.createOscillator();
+  const gain = tickAudioContext.createGain();
+  
+  osc.connect(gain);
+  gain.connect(tickAudioContext.destination);
+  
+  osc.frequency.value = 50; // 매우 낮은 음
+  gain.gain.setValueAtTime(0.001, now); // 극히 작은 음량
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+  
+  osc.start(now);
+  osc.stop(now + 0.05);
+}
+
+function stopBackgroundAudio() {
+  // 백그라운드 오디오는 자동으로 중지됨
+}
+
 function togglePlayPause() {
   isPlaying = !isPlaying;
   const btn = document.getElementById('playPauseBtn');
@@ -446,7 +496,10 @@ function togglePlayPause() {
   
   if (isPlaying) {
     lastTickTime = 0;
+    startBackgroundAudio(); // 백그라운드 음 시작
     requestAnimationFrame(tick);
+  } else {
+    stopBackgroundAudio(); // 백그라운드 음 중지
   }
 }
 
@@ -472,6 +525,7 @@ function stopAlarm() {
 
 function goToStage(stageIndex) {
   stopAlarm();
+  stopBackgroundAudio(); // 백그라운드 음 중지
   isPlaying = false;
   lastTickTime = 0;
   lastSecondTickTime = 0;
