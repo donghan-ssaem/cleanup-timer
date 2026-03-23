@@ -275,6 +275,7 @@
     <button id="playPauseBtn" onclick="togglePlayPause()">▶ 시작</button>
     <button id="nextBtn" onclick="nextStage()">다음 단계</button>
     <button id="resetBtn" onclick="resetAll()">처음부터</button>
+    <button id="stopAlarmBtn" onclick="stopAlarm()" style="display:none;">🔇 알람 끄기</button>
   </div>
   
   <div class="stage-list" id="stageList"></div>
@@ -296,10 +297,11 @@ const stages = [
 let currentStage = 0;
 let isPlaying = false;
 let timeLeft = stages[0].duration;
-let animationId = null;
+let lastTickTime = 0;
 let audioContext = null;
 let oscillators = [];
 let hasShownWarning = false;
+let isAlarming = false;
 
 function updateClock() {
   const stage = stages[currentStage];
@@ -363,18 +365,31 @@ function updateStageList() {
   });
 }
 
-function tick() {
+function tick(currentTime) {
   if (!isPlaying) return;
   
-  timeLeft--;
-  updateClock();
-  
-  if (timeLeft <= 0) {
-    playAlarm();
-    return;
+  // 마지막 틱 시간이 설정되지 않았으면 현재 시간으로 설정
+  if (lastTickTime === 0) {
+    lastTickTime = currentTime;
   }
   
-  animationId = requestAnimationFrame(tick);
+  // 1초 이상 지났는지 확인
+  const elapsed = currentTime - lastTickTime;
+  if (elapsed >= 1000) {
+    timeLeft -= Math.floor(elapsed / 1000);
+    lastTickTime = currentTime;
+    
+    updateClock();
+    
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      updateClock();
+      playAlarm();
+      return;
+    }
+  }
+  
+  requestAnimationFrame(tick);
 }
 
 function togglePlayPause() {
@@ -383,13 +398,14 @@ function togglePlayPause() {
   btn.innerHTML = isPlaying ? '⏸ 일시정지' : '▶ 시작';
   
   if (isPlaying) {
-    animationId = requestAnimationFrame(tick);
-  } else {
-    cancelAnimationFrame(animationId);
+    lastTickTime = 0;
+    requestAnimationFrame(tick);
   }
 }
 
 function stopAlarm() {
+  isAlarming = false;
+  
   if (audioContext) {
     oscillators.forEach(osc => {
       try {
@@ -402,12 +418,15 @@ function stopAlarm() {
   const container = document.getElementById('clockContainer');
   container.classList.remove('alarming');
   container.classList.remove('warning');
+  
+  // 알람음 끄기 버튼 숨기기
+  document.getElementById('stopAlarmBtn').style.display = 'none';
 }
 
 function goToStage(stageIndex) {
   stopAlarm();
   isPlaying = false;
-  cancelAnimationFrame(animationId);
+  lastTickTime = 0;
   
   currentStage = stageIndex;
   timeLeft = stages[currentStage].duration;
@@ -479,7 +498,11 @@ function playChimeSound() {
 }
 
 function playAlarm() {
+  isAlarming = true;
   playChimeSound();
+  
+  // 알람음 끄기 버튼 표시
+  document.getElementById('stopAlarmBtn').style.display = 'inline-block';
 }
 
 updateUI();
