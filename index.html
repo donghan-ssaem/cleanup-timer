@@ -275,6 +275,7 @@
     <button id="playPauseBtn" onclick="togglePlayPause()">▶ 시작</button>
     <button id="nextBtn" onclick="nextStage()">다음 단계</button>
     <button id="resetBtn" onclick="resetAll()">처음부터</button>
+    <button id="tickSoundBtn" onclick="toggleTickSound()">🔊 째깍음 ON</button>
     <button id="stopAlarmBtn" onclick="stopAlarm()" style="display:none;">🔇 알람 끄기</button>
   </div>
   
@@ -298,10 +299,14 @@ let currentStage = 0;
 let isPlaying = false;
 let timeLeft = stages[0].duration;
 let lastTickTime = 0;
+let lastSecondTickTime = 0;
 let audioContext = null;
 let oscillators = [];
 let hasShownWarning = false;
 let isAlarming = false;
+let tickSoundEnabled = true;
+let tickAudioContext = null;
+let tickOscillators = [];
 
 function updateClock() {
   const stage = stages[currentStage];
@@ -371,6 +376,7 @@ function tick(currentTime) {
   // 마지막 틱 시간이 설정되지 않았으면 현재 시간으로 설정
   if (lastTickTime === 0) {
     lastTickTime = currentTime;
+    lastSecondTickTime = currentTime;
   }
   
   // 1초 이상 지났는지 확인
@@ -378,6 +384,12 @@ function tick(currentTime) {
   if (elapsed >= 1000) {
     timeLeft -= Math.floor(elapsed / 1000);
     lastTickTime = currentTime;
+    lastSecondTickTime = currentTime;
+    
+    // 째깍 소리는 1초마다 한 번만 재생
+    if (tickSoundEnabled) {
+      playTickSound();
+    }
     
     updateClock();
     
@@ -389,7 +401,37 @@ function tick(currentTime) {
     }
   }
   
+
+  
   requestAnimationFrame(tick);
+}
+
+function toggleTickSound() {
+  tickSoundEnabled = !tickSoundEnabled;
+  const btn = document.getElementById('tickSoundBtn');
+  btn.innerHTML = tickSoundEnabled ? '🔊 째깍음 ON' : '🔇 째깍음 OFF';
+}
+
+function playTickSound() {
+  if (!tickAudioContext) {
+    tickAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  
+  const now = tickAudioContext.currentTime;
+  
+  // 짧고 명확한 "째깍" 음
+  const osc = tickAudioContext.createOscillator();
+  const gain = tickAudioContext.createGain();
+  
+  osc.connect(gain);
+  gain.connect(tickAudioContext.destination);
+  
+  osc.frequency.value = 1200; // 높은 음
+  gain.gain.setValueAtTime(0.15, now);
+  gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+  
+  osc.start(now);
+  osc.stop(now + 0.08);
 }
 
 function togglePlayPause() {
@@ -427,6 +469,7 @@ function goToStage(stageIndex) {
   stopAlarm();
   isPlaying = false;
   lastTickTime = 0;
+  lastSecondTickTime = 0;
   
   currentStage = stageIndex;
   timeLeft = stages[currentStage].duration;
