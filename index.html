@@ -417,6 +417,11 @@ function playTickSound() {
     tickAudioContext = new (window.AudioContext || window.webkitAudioContext)();
   }
   
+  // AudioContext가 suspended 상태면 resume
+  if (tickAudioContext.state === 'suspended') {
+    tickAudioContext.resume();
+  }
+  
   const now = tickAudioContext.currentTime;
   
   // 짧고 명확한 "째깍" 음
@@ -491,6 +496,11 @@ function resetAll() {
 function playChimeSound() {
   if (!audioContext) {
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  
+  // AudioContext가 suspended 상태면 resume
+  if (audioContext.state === 'suspended') {
+    audioContext.resume();
   }
   
   const alarmDuration = 10;
